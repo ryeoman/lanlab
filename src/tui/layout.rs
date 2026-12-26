@@ -56,7 +56,7 @@ fn render_header(frame: &mut Frame, app: &App, area: Rect) {
 
     let header_line = Line::from(vec![
         Span::styled(
-            " LANLAB v0.1.0 ",
+            format!(" LANLAB v{} ", env!("CARGO_PKG_VERSION")),
             Style::default()
                 .fg(Color::Black)
                 .bg(Color::Cyan)

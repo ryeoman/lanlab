@@ -2,6 +2,16 @@
 
 All notable changes to **LANLAB** will be documented in this file.
 
+## [0.1.1] - 2026-12-26
+
+### Added
+- Opt-in, unprivileged active subnet discovery sweep (`--active-scan` in CLI and `X` with confirmation in Device Explorer) to trigger OS ARP resolution for quiet/idle LAN peers.
+- Visual SVG diagrams (`docs/assets/`) and expanded networking fundamentals, macOS privacy notes, and disclaimer/purpose documentation.
+
+### Fixed
+- Gated macOS-only imports behind `#[cfg(target_os = "macos")]` so `ubuntu-latest` Clippy `-D warnings` passes cleanly.
+- Synced TUI header version with `CARGO_PKG_VERSION`.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

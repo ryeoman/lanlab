@@ -1,6 +1,6 @@
 [package]
 name = "lanlab"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 authors = ["ryeoman"]
 description = "Open-source Rust TUI LAN networking research, passive inspection, and isolated traffic-control toolkit"
