@@ -72,6 +72,37 @@ impl Ipv4Subnet {
         let total = 1u64 << (32 - self.prefix_len);
         total.saturating_sub(2)
     }
+
+    /// Generate target IPv4 addresses for an opt-in local subnet sweep.
+    /// If the subnet exceeds `max_hosts` (e.g. a `/16`), narrows to the `/24` containing `local_ip`
+    /// (or `self.network`) so sweeps remain bounded and safe.
+    pub fn sweep_targets(&self, local_ip: Option<Ipv4Addr>, max_hosts: usize) -> Vec<Ipv4Addr> {
+        let target_subnet = if self.usable_hosts() <= max_hosts as u64 {
+            *self
+        } else {
+            let anchor = local_ip.unwrap_or(self.network);
+            match Self::from_addr_and_prefix(anchor, 24) {
+                Some(s) => s,
+                None => return Vec::new(),
+            }
+        };
+
+        if target_subnet.prefix_len >= 31 {
+            return Vec::new();
+        }
+
+        let start = u32::from(target_subnet.network).saturating_add(1);
+        let end = u32::from(target_subnet.broadcast());
+        let mut targets = Vec::new();
+        for addr_u32 in start..end {
+            let ip = Ipv4Addr::from(addr_u32);
+            if Some(ip) == local_ip {
+                continue;
+            }
+            targets.push(ip);
+        }
+        targets
+    }
 }
 
 impl fmt::Display for Ipv4Subnet {

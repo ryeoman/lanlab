@@ -157,6 +157,7 @@ fn render_help_modal(frame: &mut Frame, area: Rect) {
         Line::from("  D / A / P / L   : Devices / Analyzer / Policies / Lab"),
         Line::from("  ↑ / ↓           : Navigate list items"),
         Line::from("  R               : Refresh network discovery & ARP table"),
+        Line::from("  X               : Opt-in Active Subnet Scan (Device Explorer)"),
         Line::from("  /               : Search / filter (Devices & Analyzer)"),
         Line::from("  S               : Sort (Devices) or Start/Stop (Analyzer/Lab)"),
         Line::from("  E               : Export devices (JSON & CSV)"),
@@ -191,6 +192,17 @@ fn render_confirm_modal(frame: &mut Frame, pending: &PendingConfirmation, app: &
             } else {
                 "Policy not found. Press ESC to close.".to_string()
             }
+        }
+        PendingConfirmation::ActiveSubnetScan => {
+            let net = app
+                .active_interface
+                .as_ref()
+                .and_then(|i| i.ipv4_subnet)
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| "active subnet".to_string());
+            format!(
+                "Confirm opt-in active UDP/ARP discovery sweep on {net}?\nOnly run on networks you own or administer.\n\nPress Y / ENTER to confirm, N / ESC to cancel."
+            )
         }
     };
 

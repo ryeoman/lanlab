@@ -48,7 +48,7 @@ pub fn render(frame: &mut Frame, app: &App, area: Rect) {
     });
 
     let title = format!(
-        "Device Explorer ({} shown | Sort: {} | '/': Filter | 'S': Sort | 'E': Export | 'R': Refresh)",
+        "Device Explorer ({} shown | Sort: {} | 'X': Active Scan | '/': Filter | 'S': Sort | 'E': Export | 'R': Refresh)",
         filtered.len(),
         app.device_sort.label()
     );

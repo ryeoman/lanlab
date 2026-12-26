@@ -37,6 +37,15 @@ fn subnet_calculations() {
     assert_eq!(subnet.usable_hosts(), 254);
     assert!(subnet.contains(Ipv4Addr::new(10, 15, 130, 1)));
     assert!(!subnet.contains(Ipv4Addr::new(10, 15, 131, 1)));
+
+    let targets_24 = subnet.sweep_targets(Some(Ipv4Addr::new(10, 15, 130, 43)), 1024);
+    assert_eq!(targets_24.len(), 253);
+    assert!(!targets_24.contains(&Ipv4Addr::new(10, 15, 130, 43)));
+
+    // Large /16 subnet should safely narrow to the local /24
+    let subnet_16 = Ipv4Subnet::from_addr_and_prefix(Ipv4Addr::new(10, 15, 130, 43), 16).unwrap();
+    let targets_16 = subnet_16.sweep_targets(Some(Ipv4Addr::new(10, 15, 130, 43)), 1024);
+    assert_eq!(targets_16.len(), 253);
 }
 
 #[test]

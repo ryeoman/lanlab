@@ -14,7 +14,8 @@ use crate::network::arp::{
 };
 use crate::network::device::{Device, MacAddr};
 use crate::network::discovery::{
-    export_devices_csv, export_devices_json, merge_discovered_devices, resolve_hostnames,
+    active_subnet_sweep, export_devices_csv, export_devices_json, merge_discovered_devices,
+    resolve_hostnames, SweepReport,
 };
 use crate::network::gateway::{discover_gateway_and_dns, GatewayInfo};
 use crate::network::interface::{list_interfaces, select_active_interface, NetworkInterfaceInfo};
@@ -95,6 +96,7 @@ impl DeviceSort {
 /// Async events sent from background tasks back to the TUI loop.
 pub enum AppEvent {
     DevicesUpdated(Vec<Device>),
+    ActiveScanCompleted(Vec<Device>, Vec<ArpEntry>, SweepReport),
     LabCompleted(String, Result<ThroughputMeasurement, String>),
 }
 
@@ -148,6 +150,7 @@ pub struct App {
 #[derive(Debug, Clone)]
 pub enum PendingConfirmation {
     ApplyPolicy(usize),
+    ActiveSubnetScan,
 }
 
 impl App {
@@ -408,6 +411,29 @@ impl App {
                         let _ = s.upsert_devices(&self.devices);
                     }
                 }
+                AppEvent::ActiveScanCompleted(devs, arp_entries, report) => {
+                    self.arp_entries = arp_entries;
+                    self.devices = devs;
+                    self.arp_monitor
+                        .ingest_table(&self.arp_entries, self.gateway.gateway_ip);
+                    let ip_forwarding = read_macos_ip_forwarding();
+                    self.topology = LanTopology::build(
+                        self.active_interface.as_ref(),
+                        &self.gateway,
+                        &self.devices,
+                        ip_forwarding,
+                    );
+                    if let Some(ref s) = self.storage {
+                        let _ = s.upsert_devices(&self.devices);
+                    }
+                    self.status_message = format!(
+                        "Active scan complete ({} hosts on {} in {} ms): {} devices discovered.",
+                        report.probed_hosts,
+                        report.subnet,
+                        report.duration_ms,
+                        self.devices.len()
+                    );
+                }
                 AppEvent::LabCompleted(title, result) => {
                     self.lab_running = false;
                     match result {
@@ -504,6 +530,61 @@ impl App {
                 self.status_message = format!("Export failed: {e}");
             }
         }
+    }
+
+    pub fn request_active_scan(&mut self) {
+        if self
+            .active_interface
+            .as_ref()
+            .and_then(|i| i.ipv4_subnet)
+            .is_none()
+        {
+            self.status_message = "Cannot run active scan: no active IPv4 subnet.".to_string();
+            return;
+        }
+        if self.config.shaping.require_confirmation {
+            self.confirm_action = Some(PendingConfirmation::ActiveSubnetScan);
+        } else {
+            self.start_active_scan();
+        }
+    }
+
+    pub fn start_active_scan(&mut self) {
+        let Some(ref active_iface) = self.active_interface else {
+            self.status_message = "Cannot run active scan: no active interface.".to_string();
+            return;
+        };
+        let Some(subnet) = active_iface.ipv4_subnet else {
+            self.status_message = "Cannot run active scan: no IPv4 subnet.".to_string();
+            return;
+        };
+
+        let local_ip = active_iface.ipv4;
+        let iface_clone = active_iface.clone();
+        let gw_clone = self.gateway.clone();
+        let existing = self.devices.clone();
+        let enable_vendor = self.config.discovery.enable_vendor_lookup;
+        let stale_secs = self.config.discovery.stale_after_seconds;
+        let resolve_dns = self.config.discovery.enable_hostname_resolution;
+        let tx = self.event_tx.clone();
+
+        self.status_message = format!("Running active subnet sweep on {subnet}...");
+        tokio::spawn(async move {
+            let report = active_subnet_sweep(subnet, local_ip).await;
+            let arp_entries = read_system_arp_table();
+            let mut devs = merge_discovered_devices(
+                &arp_entries,
+                Some(&iface_clone),
+                &gw_clone,
+                &existing,
+                enable_vendor,
+                stale_secs,
+            );
+            if resolve_dns {
+                resolve_hostnames(&mut devs, Duration::from_millis(500)).await;
+            }
+            let _ = tx.send(AppEvent::ActiveScanCompleted(devs, arp_entries, report));
+        });
     }
 
     pub fn request_apply_selected_policy(&mut self) {

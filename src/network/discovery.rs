@@ -1,16 +1,53 @@
 use std::collections::HashMap;
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::time::{Duration, Instant};
+
 #[cfg(target_os = "macos")]
 use std::process::Command;
-use std::time::Duration;
 
 use chrono::{DateTime, Utc};
+use tokio::net::UdpSocket;
 
 use crate::error::{LanlabError, Result};
 use crate::network::arp::ArpEntry;
 use crate::network::device::{Device, DeviceStatus};
 use crate::network::gateway::GatewayInfo;
-use crate::network::interface::NetworkInterfaceInfo;
+use crate::network::interface::{Ipv4Subnet, NetworkInterfaceInfo};
+
+/// Summary of an opt-in active subnet discovery sweep.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SweepReport {
+    pub subnet: Ipv4Subnet,
+    pub probed_hosts: usize,
+    pub duration_ms: u128,
+}
+
+/// Opt-in, unprivileged active subnet sweep.
+/// Sends a 1-byte UDP datagram to each target IP on port 33434 to trigger OS kernel ARP resolution
+/// even for hosts that drop ICMP `ping`. Never requires root.
+pub async fn active_subnet_sweep(subnet: Ipv4Subnet, local_ip: Option<Ipv4Addr>) -> SweepReport {
+    let start = Instant::now();
+    let targets = subnet.sweep_targets(local_ip, 1024);
+    let probed_hosts = targets.len();
+
+    if let Ok(socket) = UdpSocket::bind("0.0.0.0:0").await {
+        for (idx, ip) in targets.into_iter().enumerate() {
+            let dest = SocketAddr::new(IpAddr::V4(ip), 33434);
+            let _ = socket.send_to(&[0u8; 1], dest).await;
+            if idx % 32 == 31 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        }
+        // Give LAN peers a brief window to return ARP replies into the OS cache.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+
+    SweepReport {
+        subnet,
+        probed_hosts,
+        duration_ms: start.elapsed().as_millis(),
+    }
+}
 
 /// Merge OS ARP entries, active interface, gateway info, and prior known devices into an updated device list.
 /// Never marks a device Offline merely because ICMP does not respond.

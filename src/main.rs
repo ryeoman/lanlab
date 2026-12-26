@@ -9,7 +9,7 @@ use lanlab::app::App;
 use lanlab::config::Config;
 use lanlab::lab::simulator::run_loopback_shaping_benchmark;
 use lanlab::network::arp::read_system_arp_table;
-use lanlab::network::discovery::merge_discovered_devices;
+use lanlab::network::discovery::{active_subnet_sweep, merge_discovered_devices};
 use lanlab::network::gateway::discover_gateway_and_dns;
 use lanlab::network::interface::{list_interfaces, select_active_interface};
 use lanlab::network::topology::LanTopology;
@@ -40,6 +40,10 @@ struct Cli {
     #[arg(long)]
     discover: bool,
 
+    /// Opt-in active subnet sweep (UDP/ARP trigger) before listing discovered devices.
+    #[arg(long)]
+    active_scan: bool,
+
     /// Run an isolated loopback traffic-shaping verification demo and exit.
     #[arg(long)]
     lab_demo: bool,
@@ -56,8 +60,8 @@ async fn main() -> Result<()> {
         return Ok(());
     }
 
-    if cli.discover {
-        run_discover_cli(&cfg, cli.interface.as_deref());
+    if cli.discover || cli.active_scan {
+        run_discover_cli(&cfg, cli.interface.as_deref(), cli.active_scan).await;
         return Ok(());
     }
 
@@ -157,10 +161,24 @@ fn run_diagnostics_cli(preferred_iface: Option<&str>) {
     }
 }
 
-fn run_discover_cli(cfg: &Config, preferred_iface: Option<&str>) {
+async fn run_discover_cli(cfg: &Config, preferred_iface: Option<&str>, active_scan: bool) {
     let ifaces = list_interfaces();
     let gw = discover_gateway_and_dns();
     let active = select_active_interface(&ifaces, preferred_iface, gw.interface.as_deref());
+
+    if active_scan {
+        if let Some(subnet) = active.and_then(|i| i.ipv4_subnet) {
+            let local_ip = active.and_then(|i| i.ipv4);
+            let report = active_subnet_sweep(subnet, local_ip).await;
+            println!(
+                "Active subnet sweep: probed {} hosts on {} in {} ms\n",
+                report.probed_hosts, report.subnet, report.duration_ms
+            );
+        } else {
+            eprintln!("Active scan skipped: no active IPv4 subnet detected.");
+        }
+    }
+
     let arp_entries = read_system_arp_table();
     let devices = merge_discovered_devices(
         &arp_entries,

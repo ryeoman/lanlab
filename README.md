@@ -90,8 +90,11 @@ cargo build --release
 # 1. Print ISP-agnostic network & capability diagnostics
 ./target/release/lanlab --diagnostics
 
-# 2. One-shot LAN device discovery table
+# 2. One-shot LAN device discovery table (passive OS ARP cache)
 ./target/release/lanlab --discover
+
+# 2b. Opt-in active subnet sweep (probes quiet/idle peers on your LAN)
+./target/release/lanlab --discover --active-scan
 
 # 3. Run real loopback TCP token-bucket shaping verification (1 Mbps cap)
 ./target/release/lanlab --lab-demo
@@ -108,6 +111,7 @@ cargo build --release
 | `D` / `A` / `P` / `L` / `I` | Devices / Analyzer / Policies / Lab / Diagnostics |
 | `↑` / `↓` | Navigate rows |
 | `R` | Refresh discovery & capabilities |
+| `X` | Opt-in Active Subnet Scan (Device Explorer) |
 | `/` | Search / filter (Devices & Analyzer) |
 | `S` | Sort (Devices) or Start/Stop (Analyzer/Lab) |
 | `E` | Export devices to JSON & CSV |

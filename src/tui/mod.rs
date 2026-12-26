@@ -89,6 +89,7 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 app.confirm_action = None;
                 match pending {
                     PendingConfirmation::ApplyPolicy(idx) => app.execute_apply_policy(idx, true),
+                    PendingConfirmation::ActiveSubnetScan => app.start_active_scan(),
                 }
             }
             KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc => {
@@ -171,6 +172,11 @@ fn handle_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('e') | KeyCode::Char('E') => {
             if app.active_tab == Tab::Devices {
                 app.export_devices_to_files();
+            }
+        }
+        KeyCode::Char('x') | KeyCode::Char('X') => {
+            if app.active_tab == Tab::Devices {
+                app.request_active_scan();
             }
         }
         KeyCode::Char('f') | KeyCode::Char('F') => {
