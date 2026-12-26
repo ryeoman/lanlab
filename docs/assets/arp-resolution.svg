@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" width="920" height="380" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <rect width="920" height="380" rx="14" fill="#0f172a"/>
+  <text x="460" y="34" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700">How ARP Resolution &amp; LANLAB Passive Monitoring Work</text>
+  <text x="460" y="56" text-anchor="middle" fill="#94a3b8" font-size="12">Mapping IPv4 addresses to Layer-2 MAC addresses without active spoofing or disruption</text>
+
+  <!-- Host A -->
+  <rect x="44" y="84" width="210" height="58" rx="8" fill="#0ea5e9" fill-opacity="0.18" stroke="#38bdf8"/>
+  <text x="149" y="109" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700">Your Host (LAN Client)</text>
+  <text x="149" y="128" text-anchor="middle" fill="#7dd3fc" font-size="11">Knows Gateway IP, needs MAC</text>
+
+  <!-- LAN Broadcast -->
+  <rect x="355" y="84" width="210" height="58" rx="8" fill="#334155" stroke="#64748b"/>
+  <text x="460" y="109" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">LAN Broadcast Domain</text>
+  <text x="460" y="128" text-anchor="middle" fill="#cbd5e1" font-size="11">ff:ff:ff:ff:ff:ff (Layer 2)</text>
+
+  <!-- Target / Gateway -->
+  <rect x="666" y="84" width="210" height="58" rx="8" fill="#10b981" fill-opacity="0.18" stroke="#34d399"/>
+  <text x="771" y="109" text-anchor="middle" fill="#d1fae5" font-size="13" font-weight="700">Target / Gateway</text>
+  <text x="771" y="128" text-anchor="middle" fill="#6ee7b7" font-size="11">Owns IP -&gt; Replies with MAC</text>
+
+  <!-- Lifelines -->
+  <line x1="149" y1="142" x2="149" y2="275" stroke="#334155" stroke-width="2" stroke-dasharray="5 5"/>
+  <line x1="460" y1="142" x2="460" y2="275" stroke="#334155" stroke-width="2" stroke-dasharray="5 5"/>
+  <line x1="771" y1="142" x2="771" y2="275" stroke="#334155" stroke-width="2" stroke-dasharray="5 5"/>
+
+  <!-- Step 1: ARP Request -->
+  <line x1="155" y1="178" x2="762" y2="178" stroke="#fbbf24" stroke-width="2.5"/>
+  <polygon points="762,173 771,178 762,183" fill="#fbbf24"/>
+  <rect x="275" y="158" width="370" height="22" rx="4" fill="#1e293b"/>
+  <text x="460" y="173" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="600">1. ARP Request (Broadcast): "Who has 10.x.x.1? Tell 10.x.x.43"</text>
+
+  <!-- Step 2: ARP Reply -->
+  <line x1="765" y1="226" x2="158" y2="226" stroke="#34d399" stroke-width="2.5"/>
+  <polygon points="158,221 149,226 158,231" fill="#34d399"/>
+  <rect x="290" y="206" width="340" height="22" rx="4" fill="#1e293b"/>
+  <text x="460" y="221" text-anchor="middle" fill="#a7f3d0" font-size="11" font-weight="600">2. ARP Reply (Unicast): "10.x.x.1 is at 4c:49:68:81:f3:b9"</text>
+
+  <!-- Bottom Box: LANLAB Observation -->
+  <rect x="44" y="276" width="832" height="78" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="460" y="300" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">3. OS ARP Cache + LANLAB Passive ArpMonitor</text>
+  <text x="460" y="321" text-anchor="middle" fill="#e2e8f0" font-size="11">• Normalizes MACs (a:57:... -&gt; 0a:57:...) &amp; checks IEEE OUI / Locally-Administered bits</text>
+  <text x="460" y="340" text-anchor="middle" fill="#e2e8f0" font-size="11">• Flags Duplicate IP-to-MAC conflicts, Gateway MAC changes, and rapid MAC flips passively</text>
+</svg>

@@ -1,0 +1,33 @@
+[package]
+name = "lanlab"
+version = "0.1.0"
+edition = "2021"
+authors = ["ryeoman"]
+description = "Open-source Rust TUI LAN networking research, passive inspection, and isolated traffic-control toolkit"
+license = "MIT"
+repository = "https://github.com/ryeoman/lanlab"
+readme = "README.md"
+keywords = ["networking", "lan", "tui", "arp", "traffic-shaping"]
+categories = ["command-line-utilities", "network-programming"]
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
+dirs = "5"
+etherparse = "0.17"
+pcap = "2"
+pnet_datalink = "0.35"
+ratatui = "0.29"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" width="920" height="350" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <rect width="920" height="350" rx="14" fill="#0f172a"/>
+  <text x="460" y="34" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700">LANLAB Modular Architecture</text>
+  <text x="460" y="56" text-anchor="middle" fill="#94a3b8" font-size="12">Independent, testable Rust crates/modules separating OS probing, analysis, shaping, storage, and UI</text>
+
+  <!-- Top Presentation Layer -->
+  <rect x="44" y="80" width="832" height="58" rx="8" fill="#0ea5e9" fill-opacity="0.18" stroke="#38bdf8"/>
+  <text x="460" y="105" text-anchor="middle" fill="#e0f2fe" font-size="14" font-weight="700">src/tui/ (Ratatui + Crossterm 7-Screen TUI) &amp; src/main.rs (Clap CLI)</text>
+  <text x="460" y="125" text-anchor="middle" fill="#7dd3fc" font-size="11">Dashboard | Devices | Analyzer | ARP Lab | Policies | Lab | Diagnostics | --diagnostics | --discover | --lab-demo</text>
+
+  <!-- App State -->
+  <rect x="44" y="156" width="832" height="44" rx="8" fill="#1e293b" stroke="#64748b"/>
+  <text x="460" y="183" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600">src/app.rs (Async State Coordinator, Tokio mpsc Events, Confirmation &amp; Help Modals)</text>
+
+  <!-- Core Domain Modules -->
+  <rect x="44" y="218" width="194" height="104" rx="8" fill="#1e293b" stroke="#34d399"/>
+  <text x="141" y="242" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">src/network/</text>
+  <text x="58" y="264" fill="#cbd5e1" font-size="11">• Interfaces &amp; CIDR</text>
+  <text x="58" y="282" fill="#cbd5e1" font-size="11">• Gateway &amp; DNS</text>
+  <text x="58" y="300" fill="#cbd5e1" font-size="11">• ARP Monitor &amp; Sim</text>
+
+  <rect x="256" y="218" width="194" height="104" rx="8" fill="#1e293b" stroke="#a78bfa"/>
+  <text x="353" y="242" text-anchor="middle" fill="#c4b5fd" font-size="13" font-weight="700">src/analyzer/</text>
+  <text x="270" y="264" fill="#cbd5e1" font-size="11">• libpcap Capture</text>
+  <text x="270" y="282" fill="#cbd5e1" font-size="11">• etherparse Metadata</text>
+  <text x="270" y="300" fill="#cbd5e1" font-size="11">• TrafficMetrics</text>
+
+  <rect x="468" y="218" width="194" height="104" rx="8" fill="#1e293b" stroke="#fbbf24"/>
+  <text x="565" y="242" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">src/shaping/ &amp; lab/</text>
+  <text x="482" y="264" fill="#cbd5e1" font-size="11">• Capability Probing</text>
+  <text x="482" y="282" fill="#cbd5e1" font-size="11">• Backend Traits</text>
+  <text x="482" y="300" fill="#cbd5e1" font-size="11">• TokenBucket Lab</text>
+
+  <rect x="680" y="218" width="196" height="104" rx="8" fill="#1e293b" stroke="#f472b6"/>
+  <text x="778" y="242" text-anchor="middle" fill="#f9a8d4" font-size="13" font-weight="700">src/storage/ &amp; config</text>
+  <text x="694" y="264" fill="#cbd5e1" font-size="11">• SQLite (rusqlite)</text>
+  <text x="694" y="282" fill="#cbd5e1" font-size="11">• TOML Config</text>
+  <text x="694" y="300" fill="#cbd5e1" font-size="11">• Device &amp; Run History</text>
+</svg>

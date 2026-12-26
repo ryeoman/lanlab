@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 440" width="920" height="440" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <rect width="920" height="440" rx="14" fill="#0f172a"/>
+  <text x="460" y="34" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700">Why a Mac on Shared Wi-Fi Cannot Throttle Arbitrary Peers</text>
+  <text x="460" y="56" text-anchor="middle" fill="#94a3b8" font-size="12">Traffic shaping only works when packets physically pass through the shaping node</text>
+
+  <!-- Left Card: Shared Wi-Fi -->
+  <rect x="24" y="76" width="424" height="338" rx="10" fill="#1e293b" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="236" y="102" text-anchor="middle" fill="#fca5a5" font-size="14" font-weight="700">1. Standard Shared Wi-Fi (Shaping Peers Does NOT Work)</text>
+
+  <!-- Upstream -->
+  <rect x="156" y="122" width="160" height="38" rx="8" fill="#334155" stroke="#64748b"/>
+  <text x="236" y="146" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">Upstream / Internet</text>
+
+  <!-- Gateway -->
+  <rect x="146" y="184" width="180" height="42" rx="8" fill="#0ea5e9" fill-opacity="0.18" stroke="#38bdf8"/>
+  <text x="236" y="203" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">Default Gateway / Router</text>
+  <text x="236" y="218" text-anchor="middle" fill="#7dd3fc" font-size="10">Forwards LAN &lt;-&gt; WAN</text>
+
+  <!-- Access Point -->
+  <rect x="146" y="250" width="180" height="38" rx="8" fill="#334155" stroke="#64748b"/>
+  <text x="236" y="274" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">Wi-Fi Access Point / Switch</text>
+
+  <!-- Peer -->
+  <rect x="44" y="324" width="150" height="46" rx="8" fill="#10b981" fill-opacity="0.15" stroke="#34d399"/>
+  <text x="119" y="344" text-anchor="middle" fill="#d1fae5" font-size="12" font-weight="700">Target Peer Device</text>
+  <text x="119" y="360" text-anchor="middle" fill="#6ee7b7" font-size="10">Talks directly to Gateway</text>
+
+  <!-- Mac -->
+  <rect x="278" y="324" width="150" height="46" rx="8" fill="#f59e0b" fill-opacity="0.15" stroke="#fbbf24"/>
+  <text x="353" y="344" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="700">Your Mac (LANLAB)</text>
+  <text x="353" y="360" text-anchor="middle" fill="#fcd34d" font-size="10">Outside forwarding path</text>
+
+  <!-- Arrows Left -->
+  <line x1="236" y1="160" x2="236" y2="184" stroke="#38bdf8" stroke-width="2"/>
+  <line x1="236" y1="226" x2="236" y2="250" stroke="#38bdf8" stroke-width="2"/>
+  <line x1="190" y1="288" x2="125" y2="324" stroke="#34d399" stroke-width="2.5"/>
+  <line x1="282" y1="288" x2="345" y2="324" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="236" y="398" text-anchor="middle" fill="#fca5a5" font-size="11">Peer traffic never enters your Mac's kernel or PF/Dummynet.</text>
+
+  <!-- Right Card: In-Path / Lab -->
+  <rect x="472" y="76" width="424" height="338" rx="10" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="684" y="102" text-anchor="middle" fill="#86efac" font-size="14" font-weight="700">2. In-Path Gateway or Isolated Lab (Shaping WORKS)</text>
+
+  <!-- Upstream/Server -->
+  <rect x="594" y="122" width="180" height="40" rx="8" fill="#334155" stroke="#64748b"/>
+  <text x="684" y="147" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">Upstream / Lab Server</text>
+
+  <!-- Shaper Node -->
+  <rect x="554" y="198" width="260" height="68" rx="8" fill="#22c55e" fill-opacity="0.16" stroke="#4ade80" stroke-width="1.5"/>
+  <text x="684" y="220" text-anchor="middle" fill="#dcfce7" font-size="13" font-weight="700">Traffic Shaper (In Data Path)</text>
+  <text x="684" y="238" text-anchor="middle" fill="#86efac" font-size="11">Mode 1: Router QoS | Mode 2: Gateway Host</text>
+  <text x="684" y="254" text-anchor="middle" fill="#86efac" font-size="11">Mode 3: Isolated Lab Token-Bucket (127.0.0.1)</text>
+
+  <!-- Client/Target -->
+  <rect x="594" y="310" width="180" height="46" rx="8" fill="#0ea5e9" fill-opacity="0.18" stroke="#38bdf8"/>
+  <text x="684" y="330" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">Client / Target Endpoint</text>
+  <text x="684" y="346" text-anchor="middle" fill="#7dd3fc" font-size="10">All packets traverse shaper</text>
+
+  <!-- Arrows Right -->
+  <line x1="684" y1="162" x2="684" y2="198" stroke="#4ade80" stroke-width="2.5"/>
+  <line x1="684" y1="266" x2="684" y2="310" stroke="#4ade80" stroke-width="2.5"/>
+  <text x="684" y="398" text-anchor="middle" fill="#86efac" font-size="11">Packets are metered &amp; queued; throughput is measurably enforced.</text>
+</svg>

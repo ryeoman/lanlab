@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <rect width="920" height="390" rx="14" fill="#0f172a"/>
+  <text x="460" y="34" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700">LANLAB Traffic Control Modes &amp; Honest Lifecycle</text>
+  <text x="460" y="56" text-anchor="middle" fill="#94a3b8" font-size="12">ISP-agnostic abstractions that never claim a policy is Applied unless the backend actually enforces it</text>
+
+  <!-- Mode 1 -->
+  <rect x="28" y="80" width="272" height="175" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+  <text x="164" y="106" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="700">Mode 1: Router-Managed</text>
+  <text x="164" y="126" text-anchor="middle" fill="#94a3b8" font-size="11">ISP-Agnostic Trait</text>
+  <text x="44" y="156" fill="#e2e8f0" font-size="11">• Provider-independent interface</text>
+  <text x="44" y="176" fill="#e2e8f0" font-size="11">• Zero hardcoded ISP router APIs</text>
+  <text x="44" y="196" fill="#e2e8f0" font-size="11">• Reports Unsupported until a</text>
+  <text x="52" y="212" fill="#e2e8f0" font-size="11">documented driver is configured</text>
+  <rect x="94" y="226" width="140" height="20" rx="5" fill="#ef4444" fill-opacity="0.2" stroke="#ef4444"/>
+  <text x="164" y="240" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">Default: Unsupported</text>
+
+  <!-- Mode 2 -->
+  <rect x="324" y="80" width="272" height="175" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="460" y="106" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">Mode 2: macOS Gateway</text>
+  <text x="460" y="126" text-anchor="middle" fill="#fcd34d" font-size="11">PF / Dummynet (pfctl + dnctl)</text>
+  <text x="340" y="156" fill="#e2e8f0" font-size="11">• Checks root privileges</text>
+  <text x="340" y="176" fill="#e2e8f0" font-size="11">• Checks net.inet.ip.forwarding=1</text>
+  <text x="340" y="196" fill="#e2e8f0" font-size="11">• Checks if Mac is in traffic path</text>
+  <text x="340" y="212" fill="#e2e8f0" font-size="11">• Refuses to fake on shared Wi-Fi</text>
+  <rect x="370" y="226" width="180" height="20" rx="5" fill="#f59e0b" fill-opacity="0.2" stroke="#f59e0b"/>
+  <text x="460" y="240" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="700">Requires Forwarding + Root</text>
+
+  <!-- Mode 3 -->
+  <rect x="620" y="80" width="272" height="175" rx="10" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="756" y="106" text-anchor="middle" fill="#86efac" font-size="13" font-weight="700">Mode 3: Isolated Lab</text>
+  <text x="756" y="126" text-anchor="middle" fill="#4ade80" font-size="11">Real Loopback Token-Bucket</text>
+  <text x="636" y="156" fill="#e2e8f0" font-size="11">• Ephemeral 127.0.0.1 TCP test</text>
+  <text x="636" y="176" fill="#e2e8f0" font-size="11">• Measures unshaped baseline</text>
+  <text x="636" y="196" fill="#e2e8f0" font-size="11">• Enforces async TokenBucket cap</text>
+  <text x="636" y="212" fill="#e2e8f0" font-size="11">• Proves measurable throughput</text>
+  <rect x="686" y="226" width="140" height="20" rx="5" fill="#22c55e" fill-opacity="0.2" stroke="#22c55e"/>
+  <text x="756" y="240" text-anchor="middle" fill="#86efac" font-size="10" font-weight="700">Ready &amp; Verified</text>
+
+  <!-- Lifecycle Bar -->
+  <rect x="28" y="280" width="864" height="82" rx="10" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="460" y="304" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Policy Status State Machine</text>
+  <rect x="66" y="320" width="130" height="26" rx="6" fill="#334155"/><text x="131" y="337" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">Configured</text>
+  <text x="212" y="337" text-anchor="middle" fill="#94a3b8" font-size="14">-&gt;</text>
+  <rect x="228" y="320" width="130" height="26" rx="6" fill="#0ea5e9" fill-opacity="0.25" stroke="#38bdf8"/><text x="293" y="337" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="600">Validated</text>
+  <text x="374" y="337" text-anchor="middle" fill="#94a3b8" font-size="14">-&gt;</text>
+  <rect x="390" y="320" width="130" height="26" rx="6" fill="#f59e0b" fill-opacity="0.25" stroke="#fbbf24"/><text x="455" y="337" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="600">Applied</text>
+  <text x="536" y="337" text-anchor="middle" fill="#94a3b8" font-size="14">-&gt;</text>
+  <rect x="552" y="320" width="130" height="26" rx="6" fill="#22c55e" fill-opacity="0.25" stroke="#4ade80"/><text x="617" y="337" text-anchor="middle" fill="#bbf7d0" font-size="11" font-weight="600">Verified</text>
+  <text x="704" y="337" text-anchor="middle" fill="#94a3b8" font-size="12">or</text>
+  <rect x="724" y="320" width="130" height="26" rx="6" fill="#ef4444" fill-opacity="0.25" stroke="#f87171"/><text x="789" y="337" text-anchor="middle" fill="#fecaca" font-size="11" font-weight="600">Unsupported</text>
+</svg>
