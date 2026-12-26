@@ -1,6 +1,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
 use std::net::Ipv4Addr;
+#[cfg(target_os = "macos")]
 use std::process::Command;
 
 use chrono::{DateTime, Utc};

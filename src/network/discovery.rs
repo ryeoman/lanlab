@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr};
+#[cfg(target_os = "macos")]
 use std::process::Command;
 use std::time::Duration;
 
