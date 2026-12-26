@@ -9,7 +9,9 @@ use lanlab::app::App;
 use lanlab::config::Config;
 use lanlab::lab::simulator::run_loopback_shaping_benchmark;
 use lanlab::network::arp::read_system_arp_table;
-use lanlab::network::discovery::{active_subnet_sweep, merge_discovered_devices};
+use lanlab::network::discovery::{
+    active_subnet_sweep, merge_active_probe_ips, merge_discovered_devices,
+};
 use lanlab::network::gateway::discover_gateway_and_dns;
 use lanlab::network::interface::{list_interfaces, select_active_interface};
 use lanlab::network::topology::LanTopology;
@@ -166,21 +168,26 @@ async fn run_discover_cli(cfg: &Config, preferred_iface: Option<&str>, active_sc
     let gw = discover_gateway_and_dns();
     let active = select_active_interface(&ifaces, preferred_iface, gw.interface.as_deref());
 
+    let mut probed_ips = Vec::new();
     if active_scan {
         if let Some(subnet) = active.and_then(|i| i.ipv4_subnet) {
             let local_ip = active.and_then(|i| i.ipv4);
             let report = active_subnet_sweep(subnet, local_ip).await;
             println!(
-                "Active subnet sweep: probed {} hosts on {} in {} ms\n",
-                report.probed_hosts, report.subnet, report.duration_ms
+                "Active subnet sweep: probed {} hosts on {} in {} ms ({} alive via L3/L4)\n",
+                report.probed_hosts,
+                report.subnet,
+                report.duration_ms,
+                report.discovered_ips.len()
             );
+            probed_ips = report.discovered_ips;
         } else {
             eprintln!("Active scan skipped: no active IPv4 subnet detected.");
         }
     }
 
     let arp_entries = read_system_arp_table();
-    let devices = merge_discovered_devices(
+    let mut devices = merge_discovered_devices(
         &arp_entries,
         active,
         &gw,
@@ -188,6 +195,17 @@ async fn run_discover_cli(cfg: &Config, preferred_iface: Option<&str>, active_sc
         cfg.discovery.enable_vendor_lookup,
         cfg.discovery.stale_after_seconds,
     );
+    if !probed_ips.is_empty() {
+        merge_active_probe_ips(&mut devices, &probed_ips, active, &gw);
+    }
+
+    if cfg!(target_os = "macos") && arp_entries.is_empty() {
+        if active_scan {
+            println!("Note: macOS Local Network Privacy is hiding peer MACs in `arp -an` for unsigned binaries; showing L3/L4-discovered IPs. Run with `sudo` or grant Local Network permission for MAC/vendor details.\n");
+        } else {
+            println!("Note: macOS Local Network Privacy returned 0 `arp -an` entries. Re-run with `--active-scan` or `sudo` to discover LAN peers.\n");
+        }
+    }
 
     println!(
         "{:<16} {:<19} {:<36} {:<10} ROLE",

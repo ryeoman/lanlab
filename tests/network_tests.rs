@@ -5,7 +5,7 @@ use lanlab::network::arp::{
 };
 use lanlab::network::device::{DeviceStatus, MacAddr};
 use lanlab::network::discovery::{
-    export_devices_csv, export_devices_json, merge_discovered_devices,
+    export_devices_csv, export_devices_json, merge_active_probe_ips, merge_discovered_devices,
 };
 use lanlab::network::gateway::{
     parse_linux_proc_route, parse_macos_route_output, parse_macos_scutil_dns, parse_resolv_conf,
@@ -145,11 +145,26 @@ fn discovery_merge_export_and_topology() {
         interface: Some("en0".to_string()),
         dns_servers: vec![],
     };
-    let devs = merge_discovered_devices(&entries, None, &gw, &[], true, 300);
+    let mut devs = merge_discovered_devices(&entries, None, &gw, &[], true, 300);
     assert_eq!(devs.len(), 2);
     assert!(devs[0].is_gateway);
     assert_eq!(devs[0].status, DeviceStatus::Online);
     assert_eq!(devs[1].status, DeviceStatus::Unknown);
+
+    // Active L3/L4 probe merge should add newly discovered peers without dropping existing ones
+    merge_active_probe_ips(
+        &mut devs,
+        &[
+            Ipv4Addr::new(10, 15, 130, 1),
+            Ipv4Addr::new(10, 15, 130, 99),
+        ],
+        None,
+        &gw,
+    );
+    assert_eq!(devs.len(), 3);
+    assert!(devs
+        .iter()
+        .any(|d| d.ip == Ipv4Addr::new(10, 15, 130, 99) && d.status == DeviceStatus::Online));
 
     let json = export_devices_json(&devs).unwrap();
     assert!(json.contains("10.15.130.1"));

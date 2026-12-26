@@ -2,6 +2,11 @@
 
 All notable changes to **LANLAB** will be documented in this file.
 
+## [0.1.2] - 2026-12-26
+
+### Fixed
+- Upgraded `active_subnet_sweep` with concurrent TCP connect (`Ok` and `ConnectionRefused`) and single-packet ICMP `ping` fallback so unsigned macOS binaries discover live LAN peers even when macOS Local Network Privacy redacts `arp -an` and `netstat -rn` link-layer entries.
+
 ## [0.1.1] - 2026-12-26
 
 ### Added

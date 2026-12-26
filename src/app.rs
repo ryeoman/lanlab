@@ -14,8 +14,8 @@ use crate::network::arp::{
 };
 use crate::network::device::{Device, MacAddr};
 use crate::network::discovery::{
-    active_subnet_sweep, export_devices_csv, export_devices_json, merge_discovered_devices,
-    resolve_hostnames, SweepReport,
+    active_subnet_sweep, export_devices_csv, export_devices_json, merge_active_probe_ips,
+    merge_discovered_devices, resolve_hostnames, SweepReport,
 };
 use crate::network::gateway::{discover_gateway_and_dns, GatewayInfo};
 use crate::network::interface::{list_interfaces, select_active_interface, NetworkInterfaceInfo};
@@ -579,6 +579,12 @@ impl App {
                 &existing,
                 enable_vendor,
                 stale_secs,
+            );
+            merge_active_probe_ips(
+                &mut devs,
+                &report.discovered_ips,
+                Some(&iface_clone),
+                &gw_clone,
             );
             if resolve_dns {
                 resolve_hostnames(&mut devs, Duration::from_millis(500)).await;

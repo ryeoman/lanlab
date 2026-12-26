@@ -1,12 +1,13 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::process::Command;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-#[cfg(target_os = "macos")]
-use std::process::Command;
-
 use chrono::{DateTime, Utc};
-use tokio::net::UdpSocket;
+use tokio::net::{TcpStream, UdpSocket};
+use tokio::sync::{Mutex, Semaphore};
 
 use crate::error::{LanlabError, Result};
 use crate::network::arp::ArpEntry;
@@ -20,33 +21,126 @@ pub struct SweepReport {
     pub subnet: Ipv4Subnet,
     pub probed_hosts: usize,
     pub duration_ms: u128,
+    pub discovered_ips: Vec<Ipv4Addr>,
 }
 
 /// Opt-in, unprivileged active subnet sweep.
-/// Sends a 1-byte UDP datagram to each target IP on port 33434 to trigger OS kernel ARP resolution
-/// even for hosts that drop ICMP `ping`. Never requires root.
+/// 1. Sends a 1-byte UDP datagram to port 33434 to trigger OS kernel ARP resolution.
+/// 2. Probes common TCP ports (accepting both `Ok` and `ConnectionRefused` RST as proof of life)
+///    and falls back to a short single-packet ICMP `ping` so unsigned macOS binaries can still
+///    discover live LAN peers even when macOS Local Network Privacy hides `arp -an` entries.
 pub async fn active_subnet_sweep(subnet: Ipv4Subnet, local_ip: Option<Ipv4Addr>) -> SweepReport {
     let start = Instant::now();
     let targets = subnet.sweep_targets(local_ip, 1024);
     let probed_hosts = targets.len();
 
-    if let Ok(socket) = UdpSocket::bind("0.0.0.0:0").await {
-        for (idx, ip) in targets.into_iter().enumerate() {
-            let dest = SocketAddr::new(IpAddr::V4(ip), 33434);
-            let _ = socket.send_to(&[0u8; 1], dest).await;
-            if idx % 32 == 31 {
-                tokio::time::sleep(Duration::from_millis(5)).await;
+    let udp = UdpSocket::bind("0.0.0.0:0").await.ok().map(Arc::new);
+    let sem = Arc::new(Semaphore::new(64));
+    let alive = Arc::new(Mutex::new(Vec::new()));
+    let mut handles = Vec::with_capacity(probed_hosts);
+
+    for ip in targets {
+        let sem = Arc::clone(&sem);
+        let alive = Arc::clone(&alive);
+        let udp = udp.clone();
+
+        handles.push(tokio::spawn(async move {
+            let Ok(_permit) = sem.acquire_owned().await else {
+                return;
+            };
+            if let Some(ref sock) = udp {
+                let dest = SocketAddr::new(IpAddr::V4(ip), 33434);
+                let _ = sock.send_to(&[0u8; 1], dest).await;
             }
-        }
-        // Give LAN peers a brief window to return ARP replies into the OS cache.
-        tokio::time::sleep(Duration::from_millis(300)).await;
+            if probe_host_alive(ip).await {
+                alive.lock().await.push(ip);
+            }
+        }));
     }
+
+    for h in handles {
+        let _ = h.await;
+    }
+
+    let mut discovered_ips = alive.lock().await.clone();
+    discovered_ips.sort();
+    discovered_ips.dedup();
 
     SweepReport {
         subnet,
         probed_hosts,
         duration_ms: start.elapsed().as_millis(),
+        discovered_ips,
     }
+}
+
+async fn probe_host_alive(ip: Ipv4Addr) -> bool {
+    const PORTS: [u16; 7] = [80, 443, 53, 22, 445, 7000, 62078];
+    for port in PORTS {
+        let addr = SocketAddr::new(IpAddr::V4(ip), port);
+        match tokio::time::timeout(Duration::from_millis(160), TcpStream::connect(addr)).await {
+            Ok(Ok(_)) => return true,
+            Ok(Err(e)) if e.kind() == ErrorKind::ConnectionRefused => return true,
+            _ => {}
+        }
+    }
+
+    tokio::task::spawn_blocking(move || single_ping(ip))
+        .await
+        .unwrap_or(false)
+}
+
+fn single_ping(ip: Ipv4Addr) -> bool {
+    let ip_str = ip.to_string();
+    #[cfg(target_os = "macos")]
+    let res = Command::new("/sbin/ping")
+        .args(["-c", "1", "-W", "300", &ip_str])
+        .output();
+    #[cfg(not(target_os = "macos"))]
+    let res = Command::new("ping")
+        .args(["-c", "1", "-W", "1", &ip_str])
+        .output();
+
+    res.map(|o| o.status.success()).unwrap_or(false)
+}
+
+/// Merge live IPs discovered via active L3/L4 probing into an existing device list.
+/// Never marks existing devices Offline if they did not reply to probes.
+pub fn merge_active_probe_ips(
+    devices: &mut Vec<Device>,
+    probed_ips: &[Ipv4Addr],
+    active_iface: Option<&NetworkInterfaceInfo>,
+    gateway: &GatewayInfo,
+) {
+    let now = Utc::now();
+    let iface_name = active_iface
+        .map(|i| i.name.clone())
+        .unwrap_or_else(|| "unknown".to_string());
+    let mut existing_ips: HashSet<Ipv4Addr> = devices.iter().map(|d| d.ip).collect();
+
+    for &ip in probed_ips {
+        if existing_ips.contains(&ip) {
+            if let Some(dev) = devices.iter_mut().find(|d| d.ip == ip) {
+                dev.last_seen = now;
+                dev.status = DeviceStatus::Online;
+            }
+            continue;
+        }
+        existing_ips.insert(ip);
+        devices.push(Device {
+            ip,
+            mac: None,
+            vendor: None,
+            hostname: None,
+            first_seen: now,
+            last_seen: now,
+            status: DeviceStatus::Online,
+            is_gateway: gateway.gateway_ip == Some(ip),
+            interface: iface_name.clone(),
+        });
+    }
+
+    devices.sort_by_key(|d| d.ip);
 }
 
 /// Merge OS ARP entries, active interface, gateway info, and prior known devices into an updated device list.
